@@ -1,0 +1,262 @@
+/*
+ * Map surface, markers, and maplibre control overrides.
+ * Selectors are scoped under .map-root so they outrank maplibre-gl.css
+ * regardless of the order Next.js merges stylesheets in.
+ */
+
+.map-root {
+  /* Matches the Standard style's background so the map never flashes a
+     different color while the style and tiles load. */
+  --map-bg: hsl(0 0% 97%);
+  --hospital: #e11d48;
+  --hospital-selected: #9f1239;
+  --hospital-ring: rgb(225 29 72 / 0.28);
+  --marker-border: #fff;
+  --focus-ring: #1d4ed8;
+  --user-location: #007aff;
+  --user-location-halo: rgb(0 122 255 / 0.2);
+  --ctrl-bg: #fff;
+  --ctrl-border: rgb(0 0 0 / 0.1);
+  --ctrl-divider: rgb(0 0 0 / 0.1);
+  --ctrl-hover: rgb(0 0 0 / 0.05);
+  --ctrl-shadow: 0 1px 4px rgb(0 0 0 / 0.16);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--map-bg);
+  /* Marker z-indexes stay inside the map instead of competing with the
+     page's floating UI. */
+  isolation: isolate;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-color-scheme: dark) {
+  .map-root {
+    --map-bg: hsl(180 5% 16%);
+    --hospital: #f43f5e;
+    --hospital-selected: #e11d48;
+    --hospital-ring: rgb(251 113 133 / 0.4);
+    --marker-border: #fff;
+    --focus-ring: #93c5fd;
+    --user-location: #0a84ff;
+    --user-location-halo: rgb(10 132 255 / 0.28);
+    --ctrl-bg: #23272a;
+    --ctrl-border: rgb(255 255 255 / 0.14);
+    --ctrl-divider: rgb(255 255 255 / 0.14);
+    --ctrl-hover: rgb(255 255 255 / 0.08);
+    --ctrl-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* ---------- Hospital markers ---------- */
+
+/* The button is the hit target; the inner span is the visible dot. Maplibre
+   positions the button with an inline transform, so never set transform on
+   it here. */
+.map-root .hospital-marker {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  z-index: 2;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  .map-root .hospital-marker {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.map-root .hospital-marker[data-selected="true"] {
+  z-index: 3;
+}
+
+.map-root .hospital-marker__dot {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2.5px solid var(--marker-border);
+  background-color: var(--hospital);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition:
+    width 150ms ease,
+    height 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .map-root .hospital-marker:hover .hospital-marker__dot {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+.map-root .hospital-marker[data-selected="true"] .hospital-marker__dot {
+  width: 24px;
+  height: 24px;
+  border-width: 3px;
+  background-color: var(--hospital-selected);
+  box-shadow:
+    0 0 0 5px var(--hospital-ring),
+    0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+.map-root .hospital-marker:focus {
+  outline: none;
+}
+
+.map-root .hospital-marker:focus-visible .hospital-marker__dot {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* ---------- "You are here" marker ---------- */
+
+.map-root .user-location-marker {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.map-root .user-location-marker__halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 9999px;
+  background-color: var(--user-location-halo);
+}
+
+.map-root .user-location-marker__dot {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  background-color: var(--user-location);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+/* ---------- Navigation control ---------- */
+
+/* The parent sets --map-inset-top to the height of the floating search bar
+   on phones, so the control sits below it. */
+.map-root .maplibregl-ctrl-top-right {
+  top: var(--map-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+}
+
+.map-root .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 10px;
+  background-color: var(--ctrl-bg);
+  box-shadow:
+    0 0 0 1px var(--ctrl-border),
+    var(--ctrl-shadow);
+}
+
+.map-root .maplibregl-ctrl-group:not(:empty) {
+  box-shadow:
+    0 0 0 1px var(--ctrl-border),
+    var(--ctrl-shadow);
+}
+
+.map-root .maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+}
+
+.map-root .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--ctrl-divider);
+}
+
+.map-root .maplibregl-ctrl button:not(:disabled):hover,
+.map-root .maplibregl-ctrl button:not(:disabled):active {
+  background-color: var(--ctrl-hover);
+}
+
+.map-root .maplibregl-ctrl-group button:focus:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+/* Touch screens pinch to zoom, so only the compass (tap to reset bearing)
+   stays, at a finger-sized 44px. */
+@media (pointer: coarse) {
+  .map-root .maplibregl-ctrl-group .maplibregl-ctrl-zoom-in,
+  .map-root .maplibregl-ctrl-group .maplibregl-ctrl-zoom-out {
+    display: none;
+  }
+
+  .map-root .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-root .maplibregl-ctrl-group button.maplibregl-ctrl-compass {
+    border-top: 0;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Maplibre's icons are dark-gray SVGs; invert them, and rotate the hue back
+     so the compass needle stays red. */
+  .map-root .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+    filter: invert(1) hue-rotate(180deg);
+  }
+}
+
+/* ---------- Motion and forced colors ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .map-root .hospital-marker__dot {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .map-root .hospital-marker__dot {
+    background-color: ButtonText;
+    border-color: ButtonFace;
+    forced-color-adjust: none;
+  }
+
+  .map-root .hospital-marker[data-selected="true"] .hospital-marker__dot {
+    background-color: Highlight;
+    box-shadow: none;
+  }
+
+  .map-root .hospital-marker:focus-visible .hospital-marker__dot {
+    outline-color: Highlight;
+  }
+
+  .map-root .user-location-marker__dot {
+    background-color: LinkText;
+    border-color: ButtonFace;
+    forced-color-adjust: none;
+  }
+
+  .map-root .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+    filter: none;
+  }
+}

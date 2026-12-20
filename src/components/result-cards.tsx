@@ -7,84 +7,75 @@ import { HospitalCard } from "./hospital-card";
 interface ResultCardsProps {
   hospitals: Hospital[];
   selectedHospitalId: string | null;
+  routeHospitalId: string | null;
+  loadingRouteForId: string | null;
+  /** Bumped by the parent to scroll the selected card into view. */
+  scrollRequest: number;
   onHospitalSelect: (hospital: Hospital) => void;
-  onGetDirections?: (hospital: Hospital) => void;
-  loadingRouteForId?: string | null;
+  onGetDirections: (hospital: Hospital) => void;
+  /** The scrolling element that holds this list. */
+  scrollContainer: React.RefObject<HTMLDivElement | null>;
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function ResultCards({
   hospitals,
   selectedHospitalId,
+  routeHospitalId,
+  loadingRouteForId,
+  scrollRequest,
   onHospitalSelect,
   onGetDirections,
-  loadingRouteForId,
+  scrollContainer,
 }: ResultCardsProps) {
-  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const containerRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef(new Map<string, HTMLLIElement>());
 
+  // Scroll inside the list only. scrollIntoView can also scroll the page's
+  // fixed shell on iOS, which shifts the whole layout.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scrollRequest is the trigger.
   useEffect(() => {
-    if (selectedHospitalId) {
-      const cardElement = cardRefs.current.get(selectedHospitalId);
-      if (cardElement && containerRef.current) {
-        const container = containerRef.current;
-        const cardRect = cardElement.getBoundingClientRect();
-        const containerRect = container.getBoundingClientRect();
+    const container = scrollContainer.current;
+    const card = selectedHospitalId
+      ? cardRefs.current.get(selectedHospitalId)
+      : undefined;
+    if (!container || !card) return;
 
-        // Calculate if the card is not fully visible
-        const isAboveViewport = cardRect.top < containerRect.top;
-        const isBelowViewport = cardRect.bottom > containerRect.bottom;
+    const containerRect = container.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const fullyVisible =
+      cardRect.top >= containerRect.top &&
+      cardRect.bottom <= containerRect.bottom;
+    if (fullyVisible) return;
 
-        if (isAboveViewport || isBelowViewport) {
-          cardElement.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-        }
-      }
-    }
-  }, [selectedHospitalId]);
-
-  const setCardRef = (id: string, element: HTMLDivElement | null) => {
-    if (element) {
-      cardRefs.current.set(id, element);
-    } else {
-      cardRefs.current.delete(id);
-    }
-  };
-
-  if (hospitals.length === 0) {
-    return (
-      <div className="p-8 text-center text-gray-500">
-        <p>No hospitals found. Try adjusting your filters.</p>
-      </div>
-    );
-  }
+    container.scrollTo({
+      top: container.scrollTop + (cardRect.top - containerRect.top) - 12,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [scrollRequest]);
 
   return (
-    <div
-      ref={containerRef}
-      className="h-full overflow-y-auto p-4 space-y-4 snap-y snap-mandatory"
-    >
-      <div className="mb-4">
-        <h2 className="text-xl font-semibold text-gray-900">
-          {hospitals.length} {hospitals.length === 1 ? "Result" : "Results"}
-        </h2>
-      </div>
+    <ul className="space-y-3 px-3 pt-1 md:pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-4">
       {hospitals.map((hospital) => (
-        <div
+        <li
           key={hospital.PlaceId}
-          ref={(el) => setCardRef(hospital.PlaceId, el)}
-          className="snap-start"
+          ref={(el) => {
+            if (el) cardRefs.current.set(hospital.PlaceId, el);
+            else cardRefs.current.delete(hospital.PlaceId);
+          }}
         >
           <HospitalCard
             hospital={hospital}
             isSelected={selectedHospitalId === hospital.PlaceId}
-            onClick={() => onHospitalSelect(hospital)}
-            onGetDirections={onGetDirections}
+            hasRoute={routeHospitalId === hospital.PlaceId}
+            onSelect={() => onHospitalSelect(hospital)}
+            onGetDirections={() => onGetDirections(hospital)}
             isLoadingRoute={loadingRouteForId === hospital.PlaceId}
           />
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

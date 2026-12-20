@@ -13,10 +13,12 @@ const apiKey = process.env.NEXT_PUBLIC_LOCATION_SERVICES_API_KEY || "";
 
 export const callAutocomplete = async (
   params: AutocompleteParams,
+  signal?: AbortSignal,
 ): Promise<Response> => {
   const url = `${baseUrl}/v2/autocomplete?key=${apiKey}`;
   return fetch(url, {
     method: "POST",
+    signal,
     headers: {
       accept: "application/json",
       "Content-Type": "application/json",
@@ -78,10 +80,12 @@ export const callSearchNearby = async (
 
 export const callCalculateRoutes = async (
   params: CalculateRoutesParams,
+  signal?: AbortSignal,
 ): Promise<Response> => {
   const url = `${baseUrl}/v2/routes?key=${apiKey}`;
   return fetch(url, {
     method: "POST",
+    signal,
     headers: {
       accept: "application/json",
       "Content-Type": "application/json",
